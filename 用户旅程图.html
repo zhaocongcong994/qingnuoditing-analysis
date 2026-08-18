@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谛听（animanote）用户旅程图 — 从讲述到成文（证据版）</title>
+<style>
+:root{
+  --bg:#f4f2eb; --paper:#fffef9; --ink:#1b1d19; --muted:#6b6e67; --line:#d8d5ca;
+  --accent:#a4744f; --dark:#2a2119; --user:#2f6fed; --ui:#0d8a6a; --sys:#8a4fbf;
+  --ok:#2e9e5b; --warn:#c99700; --bad:#c0392b; --emo:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 Inter,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:var(--dark);color:#fff;padding:46px max(20px,calc((100vw - 1180px)/2));border-bottom:5px solid var(--accent)}
+h1{font-size:clamp(30px,4.6vw,52px);line-height:1.05;margin:0 0 14px;letter-spacing:-.03em}
+header p{max-width:880px;color:#ded7cc;font-size:15px;margin:4px 0}
+.tag{display:inline-block;border:1px solid #6b5d4c;border-radius:999px;padding:3px 11px;font-size:12px;margin:2px 4px 0 0;color:#ded7cc}
+main{max-width:1180px;margin:auto;padding:28px 18px 90px}
+section{margin:0 0 44px;scroll-margin-top:20px}
+h2{font-size:22px;border-bottom:2px solid var(--ink);padding-bottom:7px;margin:0 0 16px}
+h3{font-size:16px;margin:0 0 10px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:20px}
+.legend .box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:baseline}
+.legend b{display:block;margin-bottom:3px}
+.lane-user{border-left:4px solid var(--user)} .lane-ui{border-left:4px solid var(--ui)} .lane-sys{border-left:4px solid var(--sys)}
+.p-normal{border-left:4px solid var(--ok)} .p-fix{border-left:4px solid var(--warn)} .p-fail{border-left:4px solid var(--bad)}
+
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:0 0 22px;overflow:hidden}
+.stage-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;background:#f0ede4;border-bottom:1px solid var(--line)}
+.stage-head .no{font:800 13px ui-monospace,Menlo,monospace;color:var(--accent)}
+.stage-head .name{font-weight:700;font-size:16px}
+.stage-head .path{font-size:11px;border-radius:999px;padding:2px 9px;color:#fff}
+.path.normal{background:var(--ok)} .path.fix{background:var(--warn)} .path.fail{background:var(--bad)}
+.stage-head .evref{font:700 11px ui-monospace,Menlo,monospace;color:var(--muted);margin-left:auto}
+.lanes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.lane{padding:13px 15px;font-size:13px}
+.lane + .lane{border-left:1px solid var(--line)}
+.lane h4{margin:0 0 8px;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.lane.user h4{color:var(--user)} .lane.ui h4{color:var(--ui)} .lane.sys h4{color:var(--sys)}
+.lane ul{margin:0;padding-left:16px}
+.lane li{margin:0 0 6px}
+.lane .k{font-weight:700}
+.q{font-size:11px;color:var(--muted)}
+.diamond{display:inline-block;font:700 12px ui-monospace,Menlo,monospace;background:#f6ede2;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:1px 6px;margin:1px 0}
+.ev{font:700 10px ui-monospace,Menlo,monospace;background:#eef0ec;color:#4f544d;border-radius:3px;padding:0 5px;margin-right:3px;white-space:nowrap}
+.emo{font-size:12px;color:var(--emo);margin-top:7px;border-top:1px dashed var(--line);padding-top:6px}
+.emo b{color:var(--emo)}
+.think{font-size:12px;color:#4a5a8a;margin-top:5px;background:#f0f4fb;border-radius:5px;padding:6px 8px}
+.think b{color:#2f4d9a}
+
+.emo-curve{display:flex;align-items:flex-end;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px 18px 14px;height:190px}
+.emo-curve .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.emo-curve .bar .val{width:100%;max-width:52px;border-radius:4px 4px 0 0;background:var(--accent);position:relative;min-height:8px}
+.emo-curve .bar .lbl{font-size:11px;text-align:center;margin-top:6px;line-height:1.2}
+.emo-curve .bar .sc{font-size:9px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+
+table{width:100%;border-collapse:collapse;background:var(--paper);font-size:12.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:#f0ede4;font-size:12px;white-space:nowrap}
+td .ev{margin-bottom:2px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:15px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:0 0 8px}
+.pain li{border-left:3px solid var(--warn);padding-left:8px;list-style:none}
+.opp li{border-left:3px solid var(--ok);padding-left:8px;list-style:none}
+.uxq li{border-left:3px solid var(--bad);padding-left:8px;list-style:none;margin-bottom:12px}
+.note{background:#fbf3e6;border-left:5px solid var(--accent);padding:12px 16px;margin:16px 0;font-size:13px}
+.fact{color:var(--ok);font-weight:700}.infer{color:var(--warn);font-weight:700}.unconf{color:var(--bad);font-weight:700}
+footer{border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:700px){.lanes{grid-template-columns:1fr}.lane + .lane{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>谛听 animanote 用户旅程图 · 从讲述到成文</h1>
+  <p>AI 回忆录产品（qingnuoditing.com）。三条泳道（<span style="color:#8fb3ff">用户</span> / <span style="color:#7fd8c0">产品界面</span> / <span style="color:#d8bfff">系统结果</span>），覆盖正常主流程、用户修改/纠偏、失败与中断三条路径。所有节点绑定截图证据编号 S01–S21。取证账号「框框」（免费版），2026-08-18。</p>
+  <div><span class="tag">21 张截图</span><span class="tag">9 个阶段</span><span class="tag">10+ 决策点</span><span class="tag">仅用户旅程视角（不拆 Agent 调用）</span></div>
+</header>
+<main>
+
+<div class="legend">
+  <div class="box lane-user"><b><span class="dot" style="background:var(--user)"></span>用户泳道</b>目标 · 动作 · 决策</div>
+  <div class="box lane-ui"><b><span class="dot" style="background:var(--ui)"></span>产品界面泳道</b>页面反馈 · 按钮 · 表单</div>
+  <div class="box lane-sys"><b><span class="dot" style="background:var(--sys)"></span>系统结果泳道</b>资产 · 状态 · 一致性</div>
+  <div class="box p-normal"><b><span class="dot" style="background:var(--ok)"></span>正常主流程</b>讲述 → 生成 → 成文</div>
+  <div class="box p-fix"><b><span class="dot" style="background:var(--warn)"></span>纠偏流程</b>追问 / 换文风 / 编辑</div>
+  <div class="box p-fail"><b><span class="dot" style="background:var(--bad)"></span>失败/中断</b>取消 / VIP 锁定 / 不可用入口</div>
+</div>
+
+<div class="note"><b>证据可信度标记：</b><span class="fact">【页面事实】</span>截图或页面原文可见　<span class="infer">【合理推断】</span>多条页面事实推导　<span class="unconf">【尚未确认】</span>当前证据不足。文中证据编号 S01–S21 对应 <code>谛听-拆解图片汇总/</code> 截图。</div>
+
+<section id="scope">
+  <h2>一、本次查看范围</h2>
+  <div class="cards">
+    <div class="card"><h3>已覆盖（有截图/页面原文证据）</h3><ul>
+      <li>首页四入口与产品定位（S01）</li>
+      <li>采访入口配置：主角/主题选择、输入区（S02–S04）</li>
+      <li>采访对话全流程：开场引导、离题应答、图片理解、连续追问、开始创作入口（S05–S09）</li>
+      <li>采访→写作交接表单（主人公/关键词/性别）（S15）</li>
+      <li>试写进度页与取消/离开（S16）</li>
+      <li>文风预览与选择（S17、S18）</li>
+      <li>全文结果页、编辑器、分享弹层（S19–S21）</li>
+      <li>我的文集空态/有文态（S10、S11）</li>
+      <li>个人中心、会员权益弹窗、账户设置（S12–S14）</li>
+    </ul></div>
+    <div class="card"><h3>覆盖方式说明</h3><ul>
+      <li>通过真实浏览器操作取证，含无障碍树快照与页面 DOM 文本（见 <code>证据记录.md</code>）。</li>
+      <li>旅程主线为一条真实完整链路：讲述外婆的夏夜回忆 → 试写 → 选文风 → 生成《夏夜竹床与乡音》→ 编辑/分享。</li>
+      <li>谛听为双 Agent（采访 Agent + 写作 Agent）架构，但本报告只记录用户视角经历，不拆 Agent 调用流程。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="gaps">
+  <h2>二、无法访问或无法确认的证据（证据缺口）</h2>
+  <div class="cards">
+    <div class="card"><ul>
+      <li class="unconf">【尚未确认】登录/注册流程（取证时已是登录态，未退出重登）。</li>
+      <li class="unconf">【尚未确认】语音讲述/语音输入的实际录音流程（入口可见，未触发）。</li>
+      <li class="unconf">【尚未确认】「取消生成」的实际行为（按钮可见，未中断）。</li>
+      <li class="unconf">【尚未确认】一键投稿后的审核流程（未点击投稿）。</li>
+      <li class="unconf">【尚未确认】会员支付流程（需微信扫码跳小程序，未操作）。</li>
+      <li class="unconf">【尚未确认】定制回忆录、精选回忆录（均标「即将上线」，入口不可点）。</li>
+      <li class="unconf">【尚未确认】精选案例展示「雍柏林回忆录 · 读一读」：按钮在 DOM 中为 disabled 状态，无法点开。</li>
+      <li class="unconf">【尚未确认】对话「管理」菜单的具体操作项（未展开）。</li>
+      <li class="unconf">【尚未确认】生成失败、次数/额度耗尽的失败路径（本次生成成功，未触发）。</li>
+      <li class="unconf">【尚未确认】小程序端（用户说明后续单独分析）。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="evidence-table">
+  <h2>三、用户旅程证据表</h2>
+  <table>
+    <tr><th>阶段</th><th>用户目标</th><th>用户动作</th><th>页面反馈</th><th>用户需要做的决定</th><th>页面/资产状态变化</th><th>问题或阻力</th><th>证据</th></tr>
+    <tr><td>0 发现与进入</td><td>了解产品能做什么，找到开始入口</td><td>浏览首页四入口卡片</td><td>Slogan「今天想聊什么？」「AI主动引导讲述…生成专属文章」；四入口：开始采访 / 定制回忆录(即将上线) / 我的文集 / 精选回忆录(即将上线)</td><td>◇ 进入哪个入口</td><td>无资产变化</td><td>两个入口「即将上线」不可点；品牌轮播与核心功能混杂</td><td><span class="ev">S01</span>页面原文</td></tr>
+    <tr><td>1 采访配置</td><td>确定讲述对象与主题</td><td>点「选个主角」「选择主题」，可选标签</td><td>句式化配置「选个主角 的 选择主题 故事」，状态「已选择0个标签，最多3个」；主角标签：我/外公外婆/父母等/+自定义；主题弹层含童年、工作、成家等（各 0/3）</td><td>◇ 选主角 / 选主题 / 跳过直接输入</td><td>标签写入配置句式；侧栏出现对话条目</td><td>不选标签也能直接输入，配置是否必填不明确；「精选案例展示」按钮 disabled 无法点开</td><td><span class="ev">S02</span><span class="ev">S03</span><span class="ev">S04</span>DOM disabled</td></tr>
+    <tr><td>2 采访对话</td><td>把经历讲出来</td><td>输入「我想聊聊我自己」；后补充完整回忆（外婆沈桂英、夏夜竹床等）；可发图片/语音</td><td>AI 开场「Hi，想记录什么事？」；引导追问「您现在最想从自己哪一段经历说起？」；对用户回忆先总结肯定再追问「您还记得外婆叫什么名字吗？」→「您还记得她常说的一句话吗？」；流式输出较慢</td><td>◇ 继续讲述 / 离题闲聊 / 点「开始创作」</td><td>对话历史累积；侧栏条目出现「2条未读消息」与时长(00:57→01:01)</td><td>采访 Agent 不强制拉回主题（聊地铁、外语问答均照答），采访主线可能失焦；打字机流式速度偏慢</td><td><span class="ev">S05</span><span class="ev">S06</span><span class="ev">S07</span><span class="ev">S08</span><span class="ev">S09</span>页面原文</td></tr>
+    <tr><td>3 创作交接</td><td>从聊天转入写文章</td><td>点击底部常驻「开始创作」</td><td>跳转表单页「确认故事主人公与关键词」：自动提取 7 个关键词（童年记忆/江南小城/夏夜乘凉/外婆故事/竹床蒲扇/乡音绍兴/梅干菜）；表单：主人公称呼文本框、性别男/女单选；提示「建议先把故事讲完整 再开始试写」「预计字数 -- 字左右」「预计等待 -- 秒左右」</td><td>◇ 填称呼/性别 → 点「试写一段」 / 点「返回对话」继续讲</td><td>对话内容被提取为关键词（写作素材形成）</td><td>「预计字数/预计等待」均为占位符「--」，无真实预估，用户无法判断等待成本；提示「建议先把故事讲完整」但未量化什么叫"完整"</td><td><span class="ev">S15</span>页面原文</td></tr>
+    <tr><td>4 试写生成</td><td>等待 AI 试写开头</td><td>点「试写一段」后等待</td><td>进度页「谛听正在为你试写」：进度条 14% + 阶段清单（回顾你的讲述✓ / 找回相关的记忆✓ / 整理故事脉络(进行中) / 试写各文风开头）；提示「多分享具体场景，故事会更有画面感」</td><td>◇ 等待 / 取消生成 / 离开（稍后在对话中继续）</td><td>写作任务进行中，分四阶段推进</td><td>「取消生成」的真实后果未知（是否保留进度）；「离开」文案模糊，不知道离开后去哪接结果</td><td><span class="ev">S16</span>页面原文</td></tr>
+    <tr><td>5 文风选择</td><td>选一个喜欢的开头风格</td><td>在文风页签间切换（叙事回忆录 / 纪实散文），阅读标题+开头片段</td><td>文风页「先选开头，选定一种后再生成全文」；每种文风给标题+开头片段预览+特点说明（「平实、细节多，适合家庭故事和长篇口述」）+「开头片段 · 全文约 1123 字」；第三页签「更多文风请开通会员」；按钮「选择该文风，生成全文」</td><td>◇ 选哪种文风（叙事回忆录/纪实散文）→ 生成全文 / 返回对话 / 开会员解锁更多文风</td><td>生成两个文风的开头预览资产</td><td>免费用户仅 2 种文风可选（书信体/鲁迅风锁 VIP）；预告「全文约 1123 字」与实际成文 1006 字不一致</td><td><span class="ev">S17</span><span class="ev">S18</span><span class="ev">S13</span></td></tr>
+    <tr><td>6 全文成文</td><td>拿到完整文章</td><td>点「选择该文风，生成全文」，阅读全文</td><td>结果页《夏夜竹床与乡音》，标签「我」，「写于 2026 年 8 月 18 日 · 1,006 字」，11 段成文（地铁现状与夏夜回忆双线交织）；顶部 返回/分享/编辑；底部「愿意把这篇故事公开分享吗？入选后可获得奖励…」+「一键投稿」</td><td>◇ 满意 → 分享/编辑/投稿 / 不满意 → 编辑修改</td><td>文章资产入库，「我的文集」从 0 篇变 1 篇</td><td>试写预告字数(约1123)与实际(1006)偏差约 10%，且无任何说明</td><td><span class="ev">S19</span><span class="ev">S11</span></td></tr>
+    <tr><td>7 编辑与分享</td><td>修改润色、对外分享</td><td>点「编辑」进入编辑器；点「分享」打开弹层</td><td>编辑器工具栏：撤销/重做/段落样式/字号/加粗/斜体/下划线/删除线/高亮/图片/批注；顶部 返回/放弃/保存。分享弹层：文章标题+公开链接 https://qingnuoditing.com/share/ab16af7d-... +「复制文章链接」</td><td>◇ 保存 / 放弃修改；◇ 复制链接分享</td><td>编辑产生新版本；生成公开访问链接</td><td>「放弃」是否会丢失修改无二次确认提示（未见）；分享链接默认公开，无有效期/密码选项</td><td><span class="ev">S20</span><span class="ev">S21</span></td></tr>
+    <tr><td>8 文集与会员</td><td>管理文章、了解付费权益</td><td>进入「我的文集」；点「升级」打开会员弹窗</td><td>文集空态「0 篇文章」「当前账号还没有保存文章」、封面/列表切换、最近删除、搜索标题或正文；生成后 1 篇卡片「最近更新于 8月18日」。会员弹窗「开通会员，解锁更多权益」：微信扫码前往小程序开通，权益含 4 种文风/自定义封面/朗读访谈问题/1小时语音/无限次重塑</td><td>◇ 是否开会员（须跳转小程序支付）</td><td>文集资产列表更新</td><td>朗读(VIP)、自动朗读(锁定)、更多文风(VIP) 等付费点散落在旅程各处；开通必须离开 Web 端去微信扫码，链路断裂；「生成次数受限」具体次数不明</td><td><span class="ev">S10</span><span class="ev">S11</span><span class="ev">S12</span><span class="ev">S13</span><span class="ev">S14</span></td></tr>
+  </table>
+</section>
+
+<section id="emotion">
+  <h2>四、用户情绪曲线（沿旅程）</h2>
+  <div class="emo-curve">
+    <div class="bar"><div class="val" style="height:65%"></div><div class="lbl">好奇<br><span class="sc">S01</span></div></div>
+    <div class="bar"><div class="val" style="height:60%"></div><div class="lbl">期待<br><span class="sc">S02–S04</span></div></div>
+    <div class="bar"><div class="val" style="height:75%"></div><div class="lbl">被倾听感<br><span class="sc">S06–S09</span></div></div>
+    <div class="bar"><div class="val" style="height:50%"></div><div class="lbl">走题隐忧<br><span class="sc">S05</span></div></div>
+    <div class="bar"><div class="val" style="height:55%"></div><div class="lbl">轻微不确定<br><span class="sc">S15</span></div></div>
+    <div class="bar"><div class="val" style="height:62%"></div><div class="lbl">安心等待<br><span class="sc">S16</span></div></div>
+    <div class="bar"><div class="val" style="height:78%"></div><div class="lbl">惊喜<br><span class="sc">S17/S18</span></div></div>
+    <div class="bar"><div class="val" style="height:85%"></div><div class="lbl">感动满足<br><span class="sc">S19</span></div></div>
+    <div class="bar"><div class="val" style="height:58%"></div><div class="lbl">VIP 受阻<br><span class="sc">S06/S13</span></div></div>
+  </div>
+</section>
+
+<section id="journey">
+  <h2>五、用户旅程图（三泳道 · 含判断节点）</h2>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 0</span><span class="name">发现与入口选择</span><span class="path normal">正常主流程</span><span class="evref">证据 S01</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">目标：</span>搞清楚「谛听」能帮我做什么。</li>
+        <li><span class="k">动作：</span>浏览首页四张入口卡片。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 开始采访</span> / <span class="diamond">◇ 我的文集</span> / <span class="diamond">◇ 定制或精选回忆录（不可点）</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>好奇、期待</div>
+      <div class="think"><b>想法：</b>"AI 采访我、帮我写文章？试试讲讲我自己的故事。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>Slogan「今天想聊什么？」「AI主动引导讲述，帮你把零散的经历与感悟，生成专属文章」。</li>
+        <li>入口：<span class="ev">开始采访</span><span class="ev">定制回忆录·即将上线</span><span class="ev">我的文集</span><span class="ev">精选回忆录·即将上线</span>。</li>
+        <li>底部品牌活动轮播（地铁广告、展览等 4 图）。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】四入口中两个为「即将上线」，可用功能仅「开始采访」与「我的文集」。</li>
+        <li class="fact">【页面事实】登录态用户卡显示「框框 · 免费版」。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 1</span><span class="name">采访配置（主角 × 主题）</span><span class="path normal">正常主流程</span><span class="evref">证据 S02 · S03 · S04</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">目标：</span>确定要讲谁、讲哪段人生。</li>
+        <li><span class="k">动作：</span>点「选个主角」（我/外公外婆/父母/+自定义）、「选择主题」（童年/工作/成家等，最多 3 个）。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 选标签再讲</span> / <span class="diamond">◇ 跳过直接输入</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>期待，略有疑惑</div>
+      <div class="think"><b>想法：</b>"不选标签能直接开始吗？选了会怎么样？"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>主标题「如果记忆会褪色，我们希望帮你按下保存键」。</li>
+        <li>句式化配置「<span class="ev">选个主角</span> 的 <span class="ev">选择主题</span> 故事」，状态「已选择0个标签，最多3个」。</li>
+        <li>输入区：回忆内容 textbox、添加图片、语音讲述、<span class="ev">开始讲述</span>。</li>
+        <li>「精选案例展示 · 雍柏林回忆录 · 读一读」按钮 <b>disabled</b> 不可点。</li>
+        <li>侧栏：创建新对话 / 我的文集 / 最近的对话 / 用户卡（免费版 · 升级）。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】选择写入「主角 的 主题 故事」配置句式。</li>
+        <li class="unconf">【尚未确认】标签选择是否影响后续采访问题与成文，页面未说明。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 2</span><span class="name">采访对话（讲述 → AI 追问）</span><span class="path normal">正常主流程</span><span class="evref">证据 S05 – S09</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">目标：</span>把外婆的夏夜回忆讲完整。</li>
+        <li><span class="k">动作：</span>输入「我想聊聊我自己」→ 补充完整回忆（江南小城、外婆沈桂英、竹床蒲扇、梅干菜）→ 回答追问。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 继续回答追问</span> / <span class="diamond">◇ 主动补充新素材</span> / <span class="diamond">◇ 离题闲聊</span> / <span class="diamond">◇ 点「开始创作」进入写作</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>被倾听、被接住（AI 先总结肯定再追问）</div>
+      <div class="think"><b>想法：</b>"它真的在听，还追问我外婆的名字和她常说的话——像在跟真人记者聊。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>AI 开场「Hi，想记录什么事？」（8月14日 09:12）。</li>
+        <li>追问示例：「这段记忆…很完整，也很有画面。<b>您还记得外婆叫什么名字吗？</b>」→「您还记得她常说的一句话吗？」（流式、打字机速度较慢）。</li>
+        <li>底部常驻 <span class="ev">开始创作</span> + 提示「讲述越充分，写作越完善」。</li>
+        <li>每条 AI 回复下有「朗读」按钮（VIP 标记）；「自动朗读」锁定（「试听已结束，点击解锁全程语音陪伴」）。</li>
+        <li>页脚「内容由 AI 生成，仅供参考」。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】对话历史持续累积，侧栏条目出现「2条未读消息」与时长（00:57→01:01）。</li>
+        <li class="fact">【页面事实】图片上传后被理解（「这是一幅AI生成的动漫插画…」）。</li>
+        <li class="fact">【页面事实】离题提问（地铁知识、外语）被照答，Agent 不强制拉回采访主题。</li>
+        <li class="infer">【合理推断】采访素材的"充分度"由用户自行判断，系统未给量化进度。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-fix">
+    <div class="stage-head"><span class="no">阶段 2′</span><span class="name">采访中的纠偏路径（离题 / 讲错 / 补充）</span><span class="path fix">修改 / 纠偏流程</span><span class="evref">证据 S05 · S06 · S08 · S09</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>讲述中随时插入新话题、更正信息、或继续补充细节。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 自己拉回主题继续讲</span> / <span class="diamond">◇ 放任闲聊（素材不增长）</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>自由但略失焦</div>
+      <div class="think"><b>想法：</b>"聊着聊着跑题了，它不提醒我，那我的回忆录素材够了吗？"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>无「回到主题」「已收集 N 个素材点」类的采访进度反馈。</li>
+        <li>仅有常驻提示「讲述越充分，写作越完善」。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="infer">【合理推断】闲聊内容会进入对话上下文，可能稀释写作素材密度。</li>
+        <li class="unconf">【尚未确认】离题内容是否被写作环节过滤。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 3</span><span class="name">创作交接（确认主人公与关键词）</span><span class="path normal">正常主流程</span><span class="evref">证据 S15</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>点「开始创作」，查看自动提取的关键词，填主人公称呼、选性别。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 信息确认无误 → 点「试写一段」</span> / <span class="diamond">◇ 觉得没讲够 → 点「返回对话」</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>轻微不确定（"我讲够了吗？要等多久？"）</div>
+      <div class="think"><b>想法：</b>"关键词抓得挺准，但预计字数和等待时间都是 '--'，心里没底。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>表单页「确认故事主人公与关键词」：自动提取 7 个关键词 <span class="ev">童年记忆/江南小城/夏夜乘凉/外婆故事/竹床蒲扇/乡音绍兴/梅干菜</span>。</li>
+        <li>表单：如何称呼主人公（文本框）+ 性别（男/女）。</li>
+        <li>提示「建议先把故事讲完整 再开始试写」；「预计字数 -- 字左右」「预计等待 -- 秒左右」（占位符）。</li>
+        <li>按钮 <span class="ev">试写一段</span> / 顶部 <span class="ev">返回对话</span>。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】对话内容被结构化为写作关键词——采访到写作的交接成立。</li>
+        <li class="fact">【页面事实】「预计字数/预计等待」未渲染真实数值，显示占位符「--」。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 4</span><span class="name">试写生成（进度可视 + 可中断）</span><span class="path normal">正常主流程</span><span class="evref">证据 S16</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>观看进度条与阶段清单推进。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 等待完成</span> / <span class="diamond">◇ 取消生成</span> / <span class="diamond">◇ 离开（稍后在对话中继续）</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>安心（阶段命名拟人、进度可见）</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>「谛听正在为你试写」：进度条 + 阶段清单 <span class="ev">回顾你的讲述✓ → 找回相关的记忆✓ → 整理故事脉络(进行中) → 试写各文风开头</span>。</li>
+        <li>提示「多分享具体场景，故事会更有画面感」。</li>
+        <li>按钮 <span class="ev">取消生成</span> / <span class="ev">离开（稍后在对话中继续）</span>。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】写作任务分四阶段推进并对用户可见。</li>
+        <li class="unconf">【尚未确认】「取消生成」后素材/进度是否保留；「离开」后在哪里接回结果。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 5</span><span class="name">文风预览与选择（先开头，后全文）</span><span class="path normal">正常主流程</span><span class="evref">证据 S17 · S18 · S13</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>切换文风页签，阅读标题+开头片段。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 选叙事回忆录 / 纪实散文 → 「选择该文风，生成全文」</span> / <span class="diamond">◇ 想要书信体/鲁迅风 → 开会员（跳小程序）</span> / <span class="diamond">◇ 返回对话补充讲述</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>惊喜（开头质量不错），选择压力小（仅 2 选 1）</div>
+      <div class="think"><b>想法：</b>"先看开头再生成全文，这个设计不浪费我时间。但更多文风要开会员。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>「先选开头，选定一种后再生成全文」。</li>
+        <li>页签 <span class="ev">叙事回忆录</span><span class="ev">纪实散文</span><span class="ev">更多文风请开通会员</span>。</li>
+        <li>每种文风：标题+开头片段+特点说明（「平实、细节多，适合家庭故事和长篇口述」）+「开头片段 · 全文约 1123 字」。</li>
+        <li>按钮 <span class="ev">选择该文风，生成全文</span>。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】免费版可选 2 种文风；书信体/鲁迅风需会员（会员弹窗列明 4 种风格任选）。</li>
+        <li class="fact">【页面事实】试写页预告「全文约 1123 字」，实际成文 1,006 字，存在预估偏差。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-normal">
+    <div class="stage-head"><span class="no">阶段 6</span><span class="name">全文成文与交付</span><span class="path normal">正常主流程</span><span class="evref">证据 S19 · S11</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>阅读 11 段成文《夏夜竹床与乡音》。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 满意 → 分享 / 编辑 / 一键投稿</span> / <span class="diamond">◇ 不满意 → 编辑修改（无"重写"按钮）</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>感动、满足（峰值）</div>
+      <div class="think"><b>想法：</b>"它把地铁现状和外婆的夏夜编在一起，比我讲得更像一篇文章。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>结果页：标题 + 标签「我」+「写于 2026 年 8 月 18 日 · 1,006 字」。</li>
+        <li>顶部 <span class="ev">返回</span><span class="ev">分享</span><span class="ev">编辑</span>。</li>
+        <li>底部投稿引导「愿意把这篇故事公开分享吗？入选后可获得奖励…」+ <span class="ev">一键投稿</span>。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】文章入库：「我的文集」从「0 篇文章」空态变为 1 篇卡片「最近更新于 8月18日」。</li>
+        <li class="fact">【页面事实】结果页无「重新生成/换一版」入口，不满意只能手动编辑或走会员「无限次重塑」。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-fix">
+    <div class="stage-head"><span class="no">阶段 7</span><span class="name">编辑修改与分享（用户纠偏的终点）</span><span class="path fix">修改 / 纠偏流程</span><span class="evref">证据 S20 · S21</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">动作：</span>在编辑器改标题/正文/样式；打开分享弹层复制链接。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 保存 / 放弃修改</span>；<span class="diamond">◇ 复制文章链接对外分享</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>掌控感</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>编辑器工具栏：撤销/重做/段落样式/字号/加粗/斜体/下划线/删除线/高亮/图片/批注；顶部 <span class="ev">返回</span><span class="ev">放弃</span><span class="ev">保存</span>。</li>
+        <li>分享弹层：文章标题 + 公开链接 <span class="ev">https://qingnuoditing.com/share/ab16af7d-…</span> + <span class="ev">复制文章链接</span>。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】分享链接为公开 URL，无有效期/访问控制选项。</li>
+        <li class="unconf">【尚未确认】「放弃」是否有防误触确认；编辑版本是否有历史。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="stage p-fail">
+    <div class="stage-head"><span class="no">阶段 8</span><span class="name">失败 / 中断 / 付费墙路径汇总</span><span class="path fail">失败 / 中断</span><span class="evref">证据 S06 · S13 · S16 · S01 · S02</span></div>
+    <div class="lanes">
+      <div class="lane user lane-user"><h4>用户</h4><ul>
+        <li><span class="k">可能遭遇：</span>想听朗读 → 锁定；想要更多文风 → 锁定；想看中途放弃 → 取消生成；想点定制/精选入口 → 不可点。</li>
+        <li><span class="k">决定：</span><span class="diamond">◇ 解锁 VIP → 微信扫码去小程序 / 放弃</span>；<span class="diamond">◇ 取消生成 → 后果未知</span>；<span class="diamond">◇ 遇到不可点入口 → 只能返回</span>。</li>
+      </ul><div class="emo"><b>情绪：</b>受阻、被打断</div>
+      <div class="think"><b>想法：</b>"开个会员还要离开网页去微信扫码，回头再说。"</div></div>
+      <div class="lane ui lane-ui"><h4>产品界面</h4><ul>
+        <li>VIP 触点：自动朗读锁定（「试听已结束，点击解锁全程语音陪伴」）、每条回复「朗读 VIP」、「更多文风请开通会员」。</li>
+        <li>会员弹窗「开通会员，解锁更多权益」：微信扫码前往「清诺谛听」小程序开通，权益含 4 种文风/自定义封面/朗读访谈问题/1小时语音输入/无限次重塑。</li>
+        <li>「取消生成」「离开」按钮可见；「定制回忆录」「精选回忆录」「精选案例展示」入口不可达。</li>
+      </ul></div>
+      <div class="lane sys lane-sys"><h4>系统结果</h4><ul>
+        <li class="fact">【页面事实】付费转化必须跳出 Web 端（微信扫码 → 小程序），支付链路跨端。</li>
+        <li class="fact">【页面事实】「生成次数受限」未在界面给出剩余次数，额度不透明。</li>
+        <li class="unconf">【尚未确认】生成失败、额度耗尽、取消生成的真实表现（本次未触发）。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="paths">
+  <h2>六、三类路径汇总</h2>
+  <div class="cards">
+    <div class="card p-normal"><h3>🟢 正常主流程</h3><ul>
+      <li>首页 → 采访配置 → 采访对话（讲述+追问循环）→ 开始创作 → 确认主人公/关键词 → 试写进度 → 选文风（看开头）→ 生成全文 → 编辑/分享/投稿 → 文集留存。</li>
+      <li>核心决策点约 7 个，其中「先看开头再生成全文」是低成本试错的亮点设计。</li>
+    </ul></div>
+    <div class="card p-fix"><h3>🟡 修改 / 纠偏流程</h3><ul>
+      <li><b>讲述层：</b>随时补充、更正、离题——但系统不提供采访进度/素材充分度反馈（S05–S09）。</li>
+      <li><b>交接层：</b>可「返回对话」继续讲（S15）。</li>
+      <li><b>文风层：</b>可在两种文风间切换比较再生成（S17/S18）。</li>
+      <li><b>成文层：</b>仅支持手动编辑，无"重新生成/换一版"（S19/S20）；会员权益含「无限次重塑」。</li>
+    </ul></div>
+    <div class="card p-fail"><h3>🔴 失败 / 中断流程</h3><ul>
+      <li><b>主动中断：</b>试写页「取消生成」「离开」（后果未确认，S16）。</li>
+      <li><b>付费墙阻断：</b>朗读/自动朗读/更多文风/无限次重塑 → 均需微信扫码跳小程序开通（S06/S13）。</li>
+      <li><b>入口不可用：</b>定制回忆录、精选回忆录「即将上线」；精选案例按钮 disabled（S01/S02）。</li>
+      <li><b>未观察到的失败：</b>生成失败、额度耗尽无截图证据。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="pain">
+  <h2>七、用户痛点（支持补充）</h2>
+  <div class="cards pain">
+    <div class="card"><h3>① 采访"充分度"无反馈</h3><ul>
+      <li>只有一句「讲述越充分，写作越完善」，用户不知道讲到什么程度算够。</li>
+      <li>离题闲聊被照答、不拉回主题，素材密度被稀释而用户无感知（S05）。</li>
+    </ul></div>
+    <div class="card"><h3>② 关键预估信息是占位符</h3><ul>
+      <li>交接页「预计字数 -- 字左右」「预计等待 -- 秒左右」未渲染（S15）。</li>
+      <li>试写预告「全文约 1123 字」与实际 1006 字不符（S17 vs S19）。</li>
+    </ul></div>
+    <div class="card"><h3>③ 付费转化链路跨端断裂</h3><ul>
+      <li>朗读、文风、重塑等付费点散落在旅程各处，但开通必须微信扫码跳小程序（S13），Web 端无法直接完成支付。</li>
+      <li>「生成次数受限」不显示剩余次数，用户不知道什么时候会撞上额度墙。</li>
+    </ul></div>
+    <div class="card"><h3>④ 成文后无"重来"通道</h3><ul>
+      <li>全文不满意只能手动编辑；「无限次重塑」是会员权益且入口不在结果页（S19/S20）。</li>
+      <li>「取消生成」「离开」「放弃」的后果均不明确，中断成本高（S16/S20）。</li>
+    </ul></div>
+    <div class="card"><h3>⑤ 半成品入口与 disabled 元素外漏</h3><ul>
+      <li>首页一半入口「即将上线」；「精选案例展示」按钮 disabled 仍展示（S01/S02）。</li>
+      <li>流式输出速度偏慢，长回复等待感明显（S08 取证记录）。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="opp">
+  <h2>八、若做同类产品，产品机会点</h2>
+  <div class="cards opp">
+    <div class="card"><ul>
+      <li><b>采访进度条/素材地图：</b>把「讲述越充分」量化——已覆盖的人物、事件、时间线打勾，缺什么主动提示，让"讲够了"可感知。</li>
+      <li><b>温柔的纠偏：</b>用户离题时采访 Agent 接住话题后自然带回（"刚才说到外婆…"），而不是放任闲聊或生硬打断。</li>
+      <li><b>真实预估：</b>交接页渲染真实的预计字数/等待秒数，成文后解释字数差异，避免占位符破坏信任。</li>
+      <li><b>成文一键重塑：</b>结果页提供「换一版/换个角度重写」（可限量免费一次），把纠偏从"手动编辑"升级为"再生成"。</li>
+      <li><b>端内闭环支付：</b>会员在 Web 端直接可开通（或至少扫码后自动回跳并刷新权益状态），「我已开通，刷新权益」不应是唯一同步手段。</li>
+      <li><b>额度透明：</b>显示剩余生成次数，撞墙前预警，避免"不知道什么时候被限"。</li>
+      <li><b>中断恢复承诺：</b>「取消/离开」明确告知进度保留策略，并提供「从上次继续」入口。</li>
+      <li><b>分享安全：</b>公开链接增加有效期/撤回开关——回忆录是强隐私内容，默认永久公开偏激进。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="uxq">
+  <h2>九、三个最值得讨论的用户体验问题</h2>
+  <div class="cards uxq">
+    <div class="card"><h3>问题一：采访很温暖，但用户不知道"讲到什么时候算够"</h3><ul>
+      <li>采访 Agent 的追问体验（先肯定再深挖）是全旅程最亮的部分，但「讲述越充分，写作越完善」只是口号，没有素材充分度、主题覆盖度等任何量化反馈。</li>
+      <li>叠加「离题照答不拉回」的行为，用户可能在闲聊中耗尽耐心，带着不够充分的素材进入写作，最终为文章质量波动买单。</li>
+    </ul></div>
+    <div class="card"><h3>问题二：关键承诺信息是占位符，且预估与实际不符</h3><ul>
+      <li>交接页「预计字数 -- 字左右 / 预计等待 -- 秒左右」是未渲染的占位符；试写页预告「全文约 1123 字」，实际成文 1006 字，无任何说明。</li>
+      <li>对一款主打"信任与陪伴"的回忆录产品，这类数字不一致会直接侵蚀「内容由 AI 生成」之外最需要维护的产品信任。</li>
+    </ul></div>
+    <div class="card"><h3>问题三：付费墙密集却必须跨端支付，转化在最关键时刻被送走</h3><ul>
+      <li>朗读、自动朗读、更多文风、无限次重塑、语音时长——付费触点贯穿旅程；但唯一开通方式是微信扫码跳小程序，权益同步靠用户手动点「我已开通，刷新权益」。</li>
+      <li>用户动机最强的时刻（想听外婆故事的朗读版、想换鲁迅风）被强制离开当前上下文，转化漏斗大概率在此流失。</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>证据来源：<code>谛听-拆解图片汇总/</code> 21 张截图（S01–S21）+ <code>证据记录.md</code>（页面原文与 DOM 行为证据），2026-08-18 通过真实浏览器取证（账号「框框」免费版）。本图仅覆盖用户旅程，不涉及 Agent 调用流程、System Prompt 与工具列表。</footer>
+</main>
+</body>
+</html>

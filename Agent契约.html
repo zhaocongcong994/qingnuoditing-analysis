@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谛听（清诺谛听 animanote）Agent 契约 — 输入/判断/工具/输出/交接</title>
+<style>
+:root{
+  --bg:#f6f3ec; --paper:#fffef9; --ink:#26211b; --muted:#6f6a5f; --line:#ddd6c8;
+  --accent:#a0714f; --dark:#2b2119; --fact:#2e9e5b; --infer:#c99700; --unconf:#c0392b;
+  --a1:#8a5a33; --a2:#0d8a6a; --a3:#546179; --bad:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 Inter,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:var(--dark);color:#fff;padding:44px max(20px,calc((100vw - 1200px)/2));border-bottom:5px solid var(--accent)}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+header p{max-width:900px;color:#ddd6cc;font-size:15px;margin:4px 0}
+main{max-width:1200px;margin:auto;padding:28px 18px 90px}
+section{margin:0 0 44px;scroll-margin-top:20px}
+h2{font-size:22px;border-bottom:2px solid var(--ink);padding-bottom:7px;margin:0 0 16px}
+h3{font-size:16px;margin:0 0 10px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.legend span{font-size:12px;border-radius:6px;padding:4px 10px;border:1px solid var(--line);background:var(--paper)}
+.f{color:var(--fact);font-weight:700}.i{color:var(--infer);font-weight:700}.u{color:var(--unconf);font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--paper);font-size:12.5px;margin:0 0 14px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f0ebe0;font-size:12px}
+.ev{font:700 10px ui-monospace,Menlo,monospace;background:#f0ede6;color:#5a5347;border-radius:3px;padding:0 5px;white-space:nowrap}
+.note{background:#faf3e8;border-left:5px solid var(--accent);padding:12px 16px;margin:14px 0;font-size:13px}
+.warn{background:#fdeaea;border-left:5px solid var(--bad);padding:12px 16px;margin:14px 0;font-size:13px}
+.agent{border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:0 0 22px;overflow:hidden}
+.agent-head{padding:14px 18px;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.agent-head .nm{font-size:18px;font-weight:800}
+.agent-head .role{font-size:12px;opacity:.9}
+.agent-head .ev{margin-left:auto}
+.agent-body{padding:16px 18px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px;margin:0 0 6px}
+.kv .k{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.kv .v{line-height:1.55}
+.kv .v ul{margin:0;padding-left:16px}
+.tagline{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;margin-right:4px;border:1px solid var(--line)}
+.src{background:#eef4fb}.ctx{background:#eef8f2}.up{background:#fbf3e6}.plat{background:#f6eefb}.tool{background:#fdeeee}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 14px}
+.node{flex:1;min-width:170px;border:1px solid var(--line);border-radius:9px;padding:11px 12px;position:relative;margin:4px}
+.node .n-t{font-weight:800;font-size:14px}
+.node .n-a{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+.node .n-b{display:block;font-size:10px;color:var(--accent);margin-top:5px;border-top:1px dashed var(--line);padding-top:4px;line-height:1.35}
+.arrow{display:flex;align-items:center;font-size:20px;color:var(--accent);padding:0 2px}
+.diamond{display:inline-block;font:700 11px ui-monospace,Menlo,monospace;background:#f6ece3;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:0 5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:15px 17px}
+.card h3{margin:0 0 10px;font-size:15px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.card ul{margin:0;padding-left:16px}.card li{margin:0 0 7px}
+footer{border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:720px){.kv{grid-template-columns:1fr}.flow{flex-direction:column}.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>谛听（animanote）· Agent 契约</h1>
+  <p>基于 21 张截图（S01–S21）与《证据记录.md》页面原文，识别实际出现的 Agent，拆解每个 Agent 的输入 / 判断 / 工具 / 输出 / 全局上下文 / 交接。仅记录有页面证据支持的内容，不还原隐藏思维链，不把口头计划当已执行动作。取证时间 2026-08-18，账号「框框」（免费版）。</p>
+</header>
+<main>
+
+<div class="legend">
+  <span class="f">【页面事实】截图/页面原文直接可见</span>
+  <span class="i">【合理推断】多事实推导</span>
+  <span class="u">【尚未确认 / 未知】证据不足</span>
+</div>
+
+<!-- 1 查看范围与证据缺口 -->
+<section id="scope">
+  <h2>1 · 查看范围与证据缺口</h2>
+  <p><b>范围：</b>《证据记录.md》页面原文与行为证据 + 21 张截图（S01–S21，6 个场景文件夹），覆盖单账号单条对话「我」从采访→交接→试写→文风选择→全文→编辑→分享的完整链路，外加我的文集、账户与会员页。</p>
+  <div class="warn"><b>证据缺口：</b>
+    <ul style="margin:6px 0 0;padding-left:18px">
+      <li>登录/注册流程未取证（取证时已是登录态）。</li>
+      <li>语音讲述/语音输入的实际录音与转写流程未触发（会员权益显示「1小时语音输入」属付费能力，S13）。</li>
+      <li>「取消生成」「一键投稿」「对话管理菜单」的实际行为未触发。</li>
+      <li>会员支付流程（微信扫码小程序开通）未操作。</li>
+      <li>定制回忆录、精选回忆录「即将上线」，入口不可点；精选案例按钮为 disabled。</li>
+      <li>S15 表单中「预计字数 -- 字左右 / 预计等待 -- 秒左右」显示占位符 <code>--</code>，估算逻辑是否真实存在未确认。</li>
+      <li>小程序端不在本轮范围。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2 Agent 清单 -->
+<section id="list">
+  <h2>2 · Agent 清单（仅证据支持）</h2>
+  <table>
+    <tr><th>#</th><th>Agent</th><th>加入时机</th><th>触发者</th><th>接替谁</th><th>完成后交接给谁</th><th>是否被重新调用</th><th>证据</th></tr>
+    <tr><td>1</td><td><b>采访 Agent</b>（页面未显示官方名称，表现为对话中的访谈引导者）</td><td>创建对话即在场，开场「Hi，想记录什么事？」</td><td class="f">系统（新对话自动开场）</td><td>—</td><td>写作 Agent（经用户点击「开始创作」）</td><td class="f">全程可被继续对话；生成中可「离开，稍后在对话中继续」</td><td class="ev">S05·S06·S08·S09·S16</td></tr>
+    <tr><td>2</td><td><b>写作 Agent</b>（页面文案「谛听正在为你试写」）</td><td>用户点击「开始创作」→ 进入确认表单页</td><td class="f">用户手动触发（按钮）</td><td>采访 Agent</td><td>用户（文风选择→全文→编辑/分享/投稿）</td><td class="i">合理推断：会员「无限次重塑」暗示可再次调用</td><td class="ev">S15–S19·S13</td></tr>
+  </table>
+  <div class="note"><b>系统侧无对话能力的机制（非对话 Agent，仅记录）：</b>
+    ① 关键词提取与交接表单渲染（S15，可能是独立抽取服务，也可能是写作 Agent 前置步骤，<span class="u">归属未确认</span>）；
+    ② 试写进度条与四阶段步骤展示（S16，状态机）；
+    ③ 会员/权限门控（自动朗读锁定、文风数量、生成次数，S05/S13/S17）；
+    ④ 文章编辑器（S20，纯前端富文本，无 AI 痕迹）；
+    ⑤ 分享链接生成（S21）与「一键投稿」审核流程（未触发，<span class="u">未知</span>）。
+  </div>
+  <div class="note"><b>未出现的 Agent：</b>朗读/TTS 相关能力存在 UI（每条回复下「朗读」按钮、自动朗读开关，均 VIP 锁定），但全程无对应 Agent 名字出现；投稿审核、回忆录定制（真人引导+AI协作）均无可见 Agent。</div>
+</section>
+
+<!-- 3 Agent I/O 契约卡 -->
+<section id="cards">
+  <h2>3 · Agent I/O 契约卡</h2>
+
+  <div class="agent">
+    <div class="agent-head" style="background:var(--a1)"><span class="nm">① 采访 Agent</span><span class="role">访谈引导者 · 引导讲述、追问细节、积累写作素材</span><span class="ev">S05 · S06 · S08 · S09</span></div>
+    <div class="agent-body">
+      <div class="kv"><div class="k">1 核心目标</div><div class="v">以对话访谈方式引导用户讲述回忆，通过「总结+肯定+追问细节」的循环不断丰富素材，为下游写作 Agent 积累足够的故事原料（「讲述越充分，写作越完善」）。</div></div>
+      <div class="kv"><div class="k">2 触发条件</div><div class="v"><span class="f">用户在 /messages 配置主角/主题后创建对话，系统自动发出开场「Hi，想记录什么事？」（S06）；此后每条用户消息触发一轮应答</span></div></div>
+      <div class="kv"><div class="k">3 输入信息</div><div class="v">
+        <ul>
+          <li><span class="tagline src">用户当前输入</span>文本回忆（S07/S08 长段讲述）、图片上传（S05/S08 普拉提插画）、离题提问（地铁知识，S05）、语音输入入口存在但未触发 <span class="f">S02/S05/S08</span></li>
+          <li><span class="tagline src">用户当前输入</span>对话配置：主角标签「我」、主题「自我理解」 <span class="f">S02/S03/S04 配置 → S06 头部页签可见</span></li>
+          <li><span class="tagline">用户长期信息</span>账号昵称/会员状态（「框框 免费版」）<span class="i">合理推断：侧栏可见，是否注入对话上下文未确认</span></li>
+          <li><span class="tagline ctx">项目全局上下文</span>本对话历史消息（追问引用了前一轮的「竹床/夏夜/沈桂英」等细节）<span class="f">S08/S09 追问内容与前文强关联</span></li>
+          <li><span class="tagline up">上游输出</span>无（首环）</li>
+          <li><span class="tagline plat">平台公共资产</span>图片理解能力（识别 AI 生成插画内容）<span class="f">S05「这是一幅AI生成的动漫插画…」</span>；多语言通用问答 <span class="f">S05 英/俄/韩语应答</span></li>
+          <li><span class="tagline tool">工具结果</span>未见任何工具结果回显 <span class="u">未知</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">4 可观察判断</div><div class="v">
+        <ul>
+          <li><span class="f">判断素材完整度：「这段记忆…很完整，也很有画面」——先总结肯定再追问（S08）</span></li>
+          <li><span class="f">判断缺口并追问：缺人名→问「外婆叫什么名字吗？」；得到后→再问「她常说的一句话吗？」（S08/S09 连续追问）</span></li>
+          <li><span class="f">离题处理：用户问地铁知识，直接做通用问答并多语言应答，<b>不强制拉回主题</b>（S05）</span></li>
+          <li><span class="i">何时停止：从未主动终止采访；交接完全由用户点击「开始创作」决定（底部常驻，S05/S06）</span></li>
+          <li><span class="u">是否真正验证素材质量（而非表面夸赞）：未确认</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">5 调用工具</div><div class="v">
+        <ul>
+          <li>追加对话消息（写入对话历史）<span class="i">功能命名，并非官方工具名</span> <span class="f">侧栏未读数与时长 00:57→01:01 变化，S08/S09</span></li>
+          <li>图片内容识别 <span class="i">功能命名，并非官方工具名</span> <span class="f">S05 对上传图片输出内容描述</span></li>
+          <li>语音转写 <span class="u">入口存在（S02/S06 麦克风图标），未触发，未知</span></li>
+          <li>朗读/TTS <span class="u">UI 存在但 VIP 锁定，未触发</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">6 输出信息</div><div class="v">
+        <ul>
+          <li><b>用户回复：</b>开场引导、总结+肯定+追问、离题通用问答（流式输出，打字机速度较慢）<span class="f">S06/S08/S09</span></li>
+          <li><b>页面组件：</b>底部常驻「开始创作」交接入口 + 「讲述越充分，写作越完善」提示；每条回复下「朗读（VIP）」按钮 <span class="f">S05/S06</span></li>
+          <li><b>结构化字段：</b>无可见输出（未观察到采访 Agent 直接写关键词/大纲）<span class="f">S05–S09</span></li>
+          <li><b>状态：</b>侧栏对话条目未读消息数、对话时长（00:57→01:01）<span class="f">S08/S09</span></li>
+          <li><b>下游任务：</b>用户点击「开始创作」→ 跳转 /articles/generate?chatId=... 交接写作 Agent <span class="f">S15</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">7 上下文读写</div><div class="v">读：对话历史、主角/主题配置 <span class="f">S06/S09</span>；写：对话消息流、未读数/时长 <span class="f">S08/S09</span>；<span class="u">是否向全局写入结构化「素材摘要/记忆点」字段：未确认</span></div></div>
+      <div class="kv"><div class="k">8 完成条件</div><div class="v"><span class="i">无自我判定完成条件：采访持续进行，直到用户主动点击「开始创作」；S15 提示「建议先把故事讲完整 再开始试写」仅为建议，不构成阻断</span></div></div>
+      <div class="kv"><div class="k">9 异常/重试</div><div class="v"><span class="u">未见（无生成失败、无内容拦截证据）；生成中「离开（稍后在对话中继续）」表明对话可随时回退（S16）</span></div></div>
+      <div class="kv"><div class="k">10 尚未确认</div><div class="v">追问策略是否有最大轮数/收敛条件；离题问答是无意泄漏还是刻意的「陪伴型」设计；采访上下文以原文全文还是摘要形式传给下游。</div></div>
+    </div>
+  </div>
+
+  <div class="agent">
+    <div class="agent-head" style="background:var(--a2)"><span class="nm">② 写作 Agent</span><span class="role">「谛听正在为你试写」 · 关键词提取→试写开头→全文生成</span><span class="ev">S15 · S16 · S17 · S18 · S19</span></div>
+    <div class="agent-body">
+      <div class="kv"><div class="k">1 核心目标</div><div class="v">把采访对话转化为成文：自动提取关键词→确认主人公→四阶段试写→产出双文风开头预览→按用户选定文风生成全文并入库「我的文集」。</div></div>
+      <div class="kv"><div class="k">2 触发条件</div><div class="v"><span class="f">用户在对话页点击「开始创作」，跳转 /articles/generate?chatId=...（S15）；填写主人公称呼/性别后点「试写一段」启动生成（S15/S16）</span></div></div>
+      <div class="kv"><div class="k">3 输入信息</div><div class="v">
+        <ul>
+          <li><span class="tagline up">上游输出</span>采访对话全文（chatId 关联）<span class="f">URL 参数 chatId，S15</span>；自动提取的 7 个关键词（童年记忆/江南小城/夏夜乘凉/外婆故事/竹床蒲扇/乡音绍兴/梅干菜）<span class="f">S15</span></li>
+          <li><span class="tagline src">用户当前输入</span>主人公称呼（文本框）、性别（男/女单选）、文风选择（叙事回忆录/纪实散文）<span class="f">S15/S17/S18</span></li>
+          <li><span class="tagline">用户长期信息</span>会员状态决定可用文风数（免费 2 种，会员 4 种含书信体/鲁迅风）与生成次数（「无限次重塑」）<span class="f">S13/S17</span></li>
+          <li><span class="tagline ctx">项目全局上下文</span>对话主角标签「我」、主题「自我理解」<span class="i">合理推断：全文页标签「我」与其一致，S19</span></li>
+          <li><span class="tagline plat">平台公共资产</span>文风库（叙事回忆录/纪实散文/书信体/鲁迅风 + 每种文风特点文案，如「平实、细节多，适合家庭故事和长篇口述」）<span class="f">S17/S18/S13</span></li>
+          <li><span class="tagline tool">工具结果</span>试写进度状态（四阶段：回顾讲述→找回记忆→整理脉络→试写各文风开头）<span class="f">S16</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">4 可观察判断</div><div class="v">
+        <ul>
+          <li><span class="f">进入生成前要求补齐结构化信息：主人公称呼 + 性别表单（S15）</span></li>
+          <li><span class="f">生成过程分四阶段推进并向用户暴露进度（14%「整理故事脉络」进行中，S16）</span></li>
+          <li><span class="f">试写完成后不直接出全文，而是给出 2 种文风开头让用户先选：「先选开头，选定一种后再生成全文」（S17/S18）</span></li>
+          <li><span class="f">预计字数与实际字数分离：预览标注「全文约 1123 字」（S17），实际成文 1,006 字（S19）——预估为估算值</span></li>
+          <li><span class="i">判断任务完成=全文生成并写入文集（S11/S19），未见质量校验环节</span></li>
+          <li><span class="u">关键词提取是独立前置服务还是写作 Agent 自身第一步：未确认</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">5 调用工具</div><div class="v">
+        <ul>
+          <li>提取对话关键词 <span class="i">功能命名，并非官方工具名</span> <span class="f">S15 自动呈现 7 个关键词</span></li>
+          <li>估算字数与等待时长 <span class="u">功能命名；表单显示「预计字数 -- 字左右」，占位符未填，是否真实执行未确认</span></li>
+          <li>生成文风开头（每文风标题+片段）<span class="i">功能命名，并非官方工具名</span> <span class="f">S17/S18 双文风开头片段</span></li>
+          <li>生成全文 <span class="i">功能命名，并非官方工具名</span> <span class="f">S19《夏夜竹床与乡音》11 段完整成文</span></li>
+          <li>写入文章资产（标题/标签/字数/正文→我的文集）<span class="i">功能命名，并非官方工具名</span> <span class="f">S11 文集出现文章卡片</span></li>
+          <li>更新试写进度状态 <span class="i">功能命名，并非官方工具名</span> <span class="f">S16 阶段勾选+进度条</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">6 输出信息</div><div class="v">
+        <ul>
+          <li><b>用户回复：</b>进度页文案「谛听正在为你试写」「多分享具体场景，故事会更有画面感」（S16）；页脚「内容由 AI 生成，仅供参考」<span class="f">S15/S16</span></li>
+          <li><b>页面组件：</b>主人公/性别确认表单（S15）；进度条+四阶段清单+「取消生成/离开」（S16）；文风页签+开头预览+「选择该文风，生成全文」（S17/S18）；全文页返回/分享/编辑+「一键投稿」（S19）</li>
+          <li><b>结构化字段：</b>关键词列表、主人公称呼、性别、文风、预计字数 <span class="f">S15/S17</span></li>
+          <li><b>视觉/音视频资产：</b>文章资产（标题《夏夜竹床与乡音》、标签「我」、写于日期、1,006 字、11 段正文）<span class="f">S19</span></li>
+          <li><b>状态：</b>试写四阶段状态、文章入库「我的文集」（S11）<span class="f">S16/S11</span></li>
+          <li><b>下游任务：</b>交回用户——编辑（S20）/分享（S21）/一键投稿（未触发）；无后续对话型 Agent <span class="f">S19–S21</span></li>
+        </ul>
+      </div></div>
+      <div class="kv"><div class="k">7 上下文读写</div><div class="v">读：对话全文（chatId）、会员状态 <span class="f">S15/S17</span>；写：关键词、主人公/性别、文风选择、文章资产、生成状态 <span class="f">S15–S19/S11</span>；<span class="u">是否回写「记忆点/素材摘要」供采访 Agent 复用：未确认</span></div></div>
+      <div class="kv"><div class="k">8 完成条件</div><div class="v"><span class="f">全文生成并渲染结果页、文章出现在文集（S19/S11）；文风全文生成需用户先选定文风（S17/S18 按钮）</span></div></div>
+      <div class="kv"><div class="k">9 异常/重试</div><div class="v"><span class="f">进度页提供「取消生成」与「离开（稍后在对话中继续）」（S16），实际行为未触发</span>；<span class="u">生成失败、重试、次数耗尽（免费版「次数受限」）路径无证据</span></div></div>
+      <div class="kv"><div class="k">10 尚未确认</div><div class="v">关键词提取的归属（前置服务 vs 写作 Agent）；「找回相关的记忆」是否涉及跨对话记忆检索；「无限次重塑」是否=重新调用写作 Agent；预计字数的估算机制。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 工具总表 -->
+<section id="tools">
+  <h2>4 · 工具总表（功能命名，非官方工具名）</h2>
+  <table>
+    <tr><th>功能工具</th><th>调用 Agent</th><th>输入</th><th>输出/副作用</th><th>证据等级</th><th>证据</th></tr>
+    <tr><td>追加对话消息</td><td>采访 Agent</td><td>用户消息/Agent 回复</td><td>对话历史增长、侧栏未读数与时长更新</td><td class="f">页面事实（时长 00:57→01:01）</td><td class="ev">S08·S09</td></tr>
+    <tr><td>图片内容识别</td><td>采访 Agent</td><td>用户上传图片</td><td>图片内容文字描述</td><td class="f">页面事实（回复描述插画）</td><td class="ev">S05·S08</td></tr>
+    <tr><td>语音转写</td><td>采访 Agent</td><td>语音输入</td><td>文本消息</td><td class="u">入口存在，未触发，未知</td><td class="ev">S02·S06</td></tr>
+    <tr><td>提取对话关键词</td><td>写作 Agent（或前置服务，归属未确认）</td><td>对话全文（chatId）</td><td>7 个关键词标签</td><td class="f">页面事实（自动呈现）</td><td class="ev">S15</td></tr>
+    <tr><td>估算字数与等待时长</td><td>写作 Agent</td><td>对话量/素材量</td><td>「预计字数/预计等待」</td><td class="u">占位符「--」未填，未确认</td><td class="ev">S15</td></tr>
+    <tr><td>更新试写进度状态</td><td>写作 Agent/系统状态机</td><td>生成阶段</td><td>四阶段勾选+百分比进度条</td><td class="f">页面事实（14%、三态图标）</td><td class="ev">S16</td></tr>
+    <tr><td>生成文风开头</td><td>写作 Agent</td><td>对话素材+关键词+主人公/性别+文风库</td><td>2 种文风标题+开头片段+预估字数</td><td class="f">页面事实（双文风片段）</td><td class="ev">S17·S18</td></tr>
+    <tr><td>生成全文</td><td>写作 Agent</td><td>选定文风+全部素材</td><td>完整文章（11 段、1,006 字）</td><td class="f">页面事实（结果页成文）</td><td class="ev">S19</td></tr>
+    <tr><td>写入文章资产</td><td>写作 Agent/系统</td><td>文章内容</td><td>「我的文集」文章卡片+详情页</td><td class="f">页面事实（文集出现文章）</td><td class="ev">S11·S19</td></tr>
+    <tr><td>生成分享链接</td><td>系统</td><td>文章 ID</td><td>公开链接 qingnuoditing.com/share/...</td><td class="f">页面事实（分享弹窗）</td><td class="ev">S21</td></tr>
+    <tr><td>会员权限校验</td><td>系统</td><td>账号状态</td><td>朗读锁定/文风数量/生成次数门控</td><td class="f">页面事实（VIP 锁定与权益表）</td><td class="ev">S05·S13·S17</td></tr>
+  </table>
+  <div class="warn"><b>未观察到但产品机制暗示可能存在的工具：</b>内容安全拦截、生成失败重试、投稿审核队列、语音朗读 TTS 合成、对话「管理」操作（重命名/删除）—— 均<b>无页面证据</b>，标记为未知。</div>
+</section>
+
+<!-- 5 全局上下文字段表 -->
+<section id="ctx">
+  <h2>5 · 全局上下文字段表</h2>
+  <table>
+    <tr><th>字段/对象</th><th>生产者</th><th>消费者</th><th>页面证据</th><th>证据等级</th><th>一致性问题</th></tr>
+    <tr><td>对话配置（主角/主题标签）</td><td>用户（S02–S04 表单）</td><td>采访 Agent、写作 Agent</td><td>对话头部页签「我」「自我理解」（S06）；全文标签「我」（S19）</td><td class="f">页面事实</td><td>两处一致</td></tr>
+    <tr><td>对话消息流（含图片）</td><td>用户 + 采访 Agent</td><td>采访 Agent（追问引用前文）、写作 Agent（chatId）</td><td>S08/S09 追问引用前文细节；S15 关键词与对话内容吻合</td><td class="f">页面事实</td><td>无</td></tr>
+    <tr><td>关键词列表（7 个）</td><td>写作 Agent/前置服务</td><td>用户确认、写作 Agent 自身</td><td>S15 关键词标签</td><td class="f">页面事实</td><td class="u">提取方归属未确认</td></tr>
+    <tr><td>主人公称呼/性别</td><td>用户（S15 表单）</td><td>写作 Agent</td><td>S15 表单字段</td><td class="f">页面事实</td><td>—</td></tr>
+    <tr><td>文风选择</td><td>用户（S17/S18 页签+按钮）</td><td>写作 Agent</td><td>「选择该文风，生成全文」</td><td class="f">页面事实</td><td>无</td></tr>
+    <tr><td>预计字数 vs 实际字数</td><td>写作 Agent</td><td>用户</td><td>预览「约 1123 字」（S17）vs 结果「1,006 字」（S19）</td><td class="f">页面事实</td><td class="i">预估为估算值，不一致属预期</td></tr>
+    <tr><td>试写进度状态（四阶段）</td><td>写作 Agent/系统状态机</td><td>用户</td><td>S16 阶段勾选+14%</td><td class="f">页面事实</td><td class="u">进度百分比与阶段的换算规则未知</td></tr>
+    <tr><td>文章资产（标题/标签/正文/字数/日期）</td><td>写作 Agent</td><td>用户、文集列表、编辑器、分享</td><td>S11/S19/S20/S21</td><td class="f">页面事实</td><td>编辑后字数/「最近更新于」是否同步未验证</td></tr>
+    <tr><td>会员状态与权益</td><td>系统</td><td>采访 Agent（朗读锁定）、写作 Agent（文风数/次数）、用户</td><td>S05 VIP 锁定、S13 权益表、S17「更多文风请开通会员」</td><td class="f">页面事实</td><td>无</td></tr>
+    <tr><td>未读消息数/对话时长</td><td>系统</td><td>用户（侧栏）</td><td>S08/S09「2条未读消息」「00:57→01:01」</td><td class="f">页面事实</td><td class="u">时长单位语义（对话时长？）未确认</td></tr>
+    <tr><td>分享链接</td><td>系统</td><td>用户、外部访问者</td><td>S21 弹窗</td><td class="f">页面事实</td><td>—</td></tr>
+    <tr><td>跨对话「记忆」字段</td><td class="u">未知</td><td>写作 Agent「找回相关的记忆」</td><td>S16 阶段名</td><td class="u">是否检索历史对话/文集：未确认</td><td>—</td></tr>
+  </table>
+</section>
+
+<!-- 6 生产者消费者关系 -->
+<section id="flowtable">
+  <h2>6 · 数据生产者—消费者关系表</h2>
+  <table>
+    <tr><th>数据</th><th>生产者 → 消费者</th><th>是否稳定引用</th><th>修改上游是否使下游失效</th><th>只写不读 / 只读不写</th></tr>
+    <tr><td>对话消息流</td><td>用户+采访 Agent → 采访 Agent（追问）、写作 Agent</td><td class="f">chatId 作为引用键（URL 参数，S15）</td><td class="u">生成后继续在对话中补充讲述，已生成文章是否可重生成：未验证</td><td>—</td></tr>
+    <tr><td>关键词列表</td><td>写作 Agent/前置服务 → 用户确认、写作 Agent</td><td class="u">不可编辑（S15 仅展示，无增删入口）</td><td class="u">用户无法修改关键词，失效机制无从谈起</td><td class="i">疑似只写（系统）只读（用户）</td></tr>
+    <tr><td>主人公称呼/性别</td><td>用户 → 写作 Agent</td><td class="f">表单字段</td><td class="u">生成后修改是否触发重写：未验证</td><td>—</td></tr>
+    <tr><td>文风开头预览</td><td>写作 Agent → 用户</td><td class="f">页签切换两版并存（S17/S18）</td><td class="f">选定文风后全文按该版扩写（S19 正文与 S18 纪实散文开头一致）</td><td>—</td></tr>
+    <tr><td>文章资产</td><td>写作 Agent → 文集/编辑器/分享</td><td class="f">文章 ID（/articles/{id}、/share/{id}）</td><td class="f">编辑器保存产生新版本（S20 保存/放弃），但不影响对话上游</td><td>—</td></tr>
+    <tr><td>会员权益</td><td>系统 → 各功能门控</td><td class="f">权益在小程序与网页端通用（S13）</td><td>—</td><td class="u">只读不写（本轮账号始终免费版）</td></tr>
+  </table>
+  <div class="warn"><b>关键结论：</b>① 对话与文章之间是<b>单向流水线</b>：chatId 一传给写作 Agent，之后文章资产与对话解耦，未见「补充讲述→文章自动失效/提示重生成」机制；② 关键词是连接两个 Agent 的唯一结构化交接物，但用户不可编辑，交接质量完全依赖提取效果；③ 未观察到「口头说完成但全局状态没更新」的情况——写作 Agent 宣称完成后文集确有文章卡片（S11），状态与产物一致。</div>
+</section>
+
+<!-- 7 流程图 -->
+<section id="diagram">
+  <h2>7 · Agent 输入—判断—工具—输出—交接流程图</h2>
+  <div class="flow">
+    <div class="node" style="border-top:4px solid var(--a3)"><span class="n-t">用户</span><span class="n-a">输入：主角/主题配置、文本/图片/语音讲述</span><span class="n-a">判断：素材是否讲够（自主）</span><span class="n-b">边界：交接时机完全由用户决定</span></div>
+    <div class="arrow">→</div>
+    <div class="node" style="border-top:4px solid var(--a1)"><span class="n-t">① 采访 Agent</span><span class="n-a">输入：用户消息+对话历史+配置</span><span class="n-a">判断：总结肯定→找缺口→追问细节；离题直接答</span><span class="n-a">工具：追加消息/图片识别（语音转写未触发）</span><span class="n-a">输出：对话回复+开始创作入口</span><span class="n-b">边界：只做访谈不写作；无自我完成条件，不强制拉回主题</span></div>
+    <div class="arrow">→</div>
+    <div class="node" style="border-top:4px solid var(--a3)"><span class="n-t">用户点击「开始创作」</span><span class="n-a">判断：◇ 现在写 / 继续讲</span><span class="n-a">交接物：chatId</span><span class="n-b">唯一人工交接点；S15 提示「建议先把故事讲完整」仅建议不阻断</span></div>
+    <div class="arrow">→</div>
+    <div class="node" style="border-top:4px solid var(--a2)"><span class="n-t">② 写作 Agent</span><span class="n-a">输入：对话全文（chatId）+主人公/性别表单+文风库+会员状态</span><span class="n-a">判断：关键词提取→四阶段试写→双文风开头→选定后全文</span><span class="n-a">工具：提取关键词/生成开头/生成全文/写文集</span><span class="n-a">输出：关键词、双文风预览、文章资产</span><span class="n-b">边界：不做对话；全文前必须经用户选文风；预计字数≠实际字数</span></div>
+    <div class="arrow">→</div>
+    <div class="node" style="border-top:4px solid var(--a3)"><span class="n-t">用户后续操作</span><span class="n-a">编辑（S20）/ 分享（S21）/ 一键投稿（未触发）/ 回对话继续讲（S16）</span><span class="n-b">边界：无下游对话型 Agent；投稿审核流程未知</span></div>
+  </div>
+  <div class="note">判断节点（菱形）：<span class="diamond">◇ 讲够了吗</span> 完全交给用户；<span class="diamond">◇ 选哪种文风</span> 写作 Agent 强制用户确认后才出全文；<span class="diamond">◇ 会员/免费</span> 系统门控文风数与生成次数。生成中「离开」可回到采访 Agent，对话与生成<b>可往返</b>（S16）。</div>
+</section>
+
+<!-- 8 事实/推断/未知清单 -->
+<section id="facts">
+  <h2>8 · 事实、推断、未知事项清单</h2>
+  <div class="cards">
+    <div class="card"><h3 class="f">【页面事实】</h3><ul>
+      <li>双 Agent 架构：采访 Agent（对话访谈，S05–S09）+ 写作 Agent（「谛听正在为你试写」，S15–S19）。</li>
+      <li>采访 Agent 行为：开场引导（S06）、总结+肯定+连续追问细节（S08/S09）、离题通用问答不拉回（S05）、图片理解（S05）、多语言应答（S05）。</li>
+      <li>交接由用户手动触发：底部常驻「开始创作」（S05/S06）→ /articles/generate?chatId=...（S15）。</li>
+      <li>自动提取 7 个关键词 + 主人公/性别确认表单（S15）。</li>
+      <li>四阶段试写进度：回顾讲述→找回记忆→整理脉络→试写各文风开头（S16）。</li>
+      <li>双文风开头预览（叙事回忆录/纪实散文，会员另有书信体/鲁迅风），选定后才生成全文（S17/S18/S13）。</li>
+      <li>预计 1123 字 vs 实际 1,006 字（S17/S19）；成文入库文集（S11）；可编辑/分享（S20/S21）。</li>
+      <li>会员门控事实存在：朗读 VIP 锁定（S05）、文风数（S17）、生成次数（S13）。</li>
+    </ul></div>
+    <div class="card"><h3 class="i">【合理推断】</h3><ul>
+      <li>采访 Agent 无自我完成判定，素材充分度由「讲述越充分，写作越完善」提示引导用户自决。</li>
+      <li>采访 Agent 追问基于对话历史全文（追问与前文细节强关联）。</li>
+      <li>全文生成复用已选文风的开头片段（S19 正文开头与 S18 预览一致）。</li>
+      <li>「无限次重塑」（S13）暗示写作 Agent 可对同一对话重复调用。</li>
+      <li>试写进度的四阶段是编排状态机，每阶段对应一次模型/工具调用。</li>
+    </ul></div>
+    <div class="card"><h3 class="u">【尚未确认 / 未知】</h3><ul>
+      <li>关键词提取归属：独立前置服务还是写作 Agent 第一步。</li>
+      <li>「找回相关的记忆」是否检索跨对话记忆或用户文集。</li>
+      <li>采访 Agent 是否有追问收敛策略/最大轮数；离题应答是设计还是失控。</li>
+      <li>语音输入/朗读 TTS 的实际链路与工具（入口存在，未触发）。</li>
+      <li>生成失败、取消生成、免费版次数耗尽、内容安全拦截等异常路径。</li>
+      <li>「预计字数/预计等待」的估算机制（表单显示占位符「--」）。</li>
+      <li>一键投稿后的审核流程；补充讲述后已生成文章是否可重生成。</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 9 五个验证问题 -->
+<section id="verify">
+  <h2>9 · 最值得继续验证的五个问题</h2>
+  <div class="cards">
+    <div class="card"><h3>① 关键词提取归属何方？</h3><p>S15 的 7 个关键词在进入表单页时已自动呈现。需验证：这是写作 Agent 的第一步，还是「开始创作」点击后由独立抽取服务完成——这决定交接物是「chatId」还是「chatId+关键词」。</p></div>
+    <div class="card"><h3>② 「找回相关的记忆」在找回什么？</h3><p>S16 第二阶段名为「找回相关的记忆」。需验证：它是否检索同一用户的历史对话/文集（跨对话记忆），还是仅指整理当前对话——这决定是否存在第三个「记忆」数据域。</p></div>
+    <div class="card"><h3>③ 补充讲述后文章能否再生成？</h3><p>S16 提供「离开（稍后在对话中继续）」，S13 有会员「无限次重塑」。需验证：对话补充素材后，已生成文章是失效重生成、追加修订，还是完全解耦各写各的。</p></div>
+    <div class="card"><h3>④ 采访 Agent 的离题应答是设计还是失控？</h3><p>S05 中采访 Agent 对地铁知识做了通用多语言问答且不拉回主题。需验证：这是刻意的「陪伴型」边界放宽，还是访谈约束不足——直接影响写作素材的信噪比。</p></div>
+    <div class="card"><h3>⑤ 免费版的生成次数门控如何执行？</h3><p>S13 显示免费版「次数受限」、会员「无限次重塑」，但全程未触发计数或拦截。需验证：次数在哪一步校验（开始创作？试写？全文？）、耗尽时的行为与错误路径。</p></div>
+  </div>
+</section>
+
+<footer>证据来源：<code>qingnuoditing/谛听-拆解图片汇总/</code> 21 张截图（S01–S21）+ 《证据记录.md》页面原文交叉验证。工具名均为功能命名，并非官方工具名。本轮仅拆 Agent 契约，未编写 System Prompt，等待确认后再继续。</footer>
+</main>
+</body>
+</html>
